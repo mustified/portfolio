@@ -40,15 +40,27 @@ body.flip #scroll{display:none}
 body.scroll #flip{display:none}
 body.cv #flip,body.cv #scroll,body.cv #count{display:none}
 body.flip #cv,body.scroll #cv{display:none}
-#flip{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}
-#book{position:relative;width:calc(var(--p)*2);height:var(--p);perspective:2600px;transition:transform .8s cubic-bezier(.45,.05,.25,1);cursor:pointer}
+#flip{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;overflow:hidden}
+body.flip #flip{touch-action:none}
+#stage{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;transform-origin:50% 50%}
+#stage.ease{transition:transform .3s cubic-bezier(.25,.1,.25,1)}
+#flip.zoomed #stage{cursor:grab}
+#flip.zoomed.grabbing #stage{cursor:grabbing}
+#book{position:relative;width:calc(var(--p)*2);height:var(--p);transition:transform .8s cubic-bezier(.45,.05,.25,1);cursor:pointer}
+#book.corner,#flip.zoomed #book{cursor:inherit}
+#book.corner{cursor:grab}
 .half{position:absolute;top:0;width:var(--p);height:var(--p)}
 #L{left:0}#R{left:var(--p)}
-.half img,.leaf img{width:100%;height:100%;display:block;object-fit:cover;background:#fff;-webkit-user-drag:none}
-.leaf{position:absolute;top:0;width:var(--p);height:var(--p);transform-style:preserve-3d;transition:transform .85s cubic-bezier(.45,.05,.25,1);z-index:5}
-.leaf>div{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.leaf>div:last-child{transform:rotateY(180deg)}
-.nav{position:absolute;top:50%;transform:translateY(-50%);font-size:44px;font-weight:300;line-height:1;padding:18px 12px;color:var(--mut);opacity:.6;transition:opacity .2s,color .2s}
+.half img,.tl img{width:100%;height:100%;display:block;object-fit:cover;background:#fff;-webkit-user-drag:none}
+/* page turn layers: drawn while a page is being turned */
+.tl{position:absolute;left:0;top:0;width:var(--p);height:var(--p);pointer-events:none;overflow:hidden}
+.tl.cast{width:calc(var(--p)*2);z-index:2}
+.tl.front{z-index:3}
+.tl.back{z-index:4;transform-origin:0 0}
+.tl i{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+.tl.cast i{background:linear-gradient(90deg,rgba(0,0,0,.42),rgba(0,0,0,.12) 45%,rgba(0,0,0,0))}
+.tl.back i{background:linear-gradient(90deg,rgba(0,0,0,.22),rgba(0,0,0,.06) 18%,rgba(255,255,255,.16) 38%,rgba(255,255,255,0) 62%,rgba(0,0,0,.06))}
+.nav{position:absolute;z-index:3;top:50%;transform:translateY(-50%);font-size:44px;font-weight:300;line-height:1;padding:18px 12px;color:var(--mut);opacity:.6;transition:opacity .2s,color .2s}
 .nav:hover{opacity:1;color:var(--fg)}
 .nav[hidden]{display:none}
 #prev{left:10px}#next{right:10px}
@@ -70,11 +82,17 @@ body.flip #cv,body.scroll #cv{display:none}
 
 /* counter + footer */
 #count{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10;padding:6px 16px;border:1px solid var(--line);border-radius:99px;background:rgba(15,17,21,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:13px;letter-spacing:.12em;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+#zoom{position:fixed;left:28px;bottom:22px;z-index:10;display:flex;align-items:center;border:1px solid var(--line);border-radius:99px;background:rgba(15,17,21,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:13px;letter-spacing:.12em;color:var(--mut)}
+#zoom button{padding:6px 12px;transition:color .2s}
+#zoom button:hover{color:var(--fg)}
+#zoom #zfit{min-width:62px;padding:6px 4px;font-variant-numeric:tabular-nums}
+#zoom #zout,#zoom #zin{font-size:16px;line-height:1.2}
+body:not(.flip) #zoom{display:none}
 footer{display:flex;gap:26px;justify-content:center;padding:34px 20px 96px;color:var(--mut);font-size:15px}
 footer a:hover{color:var(--fg)}
 body.flip footer,body.cv footer{position:fixed;right:28px;bottom:22px;padding:0;z-index:10}
 @media(max-width:900px){body.flip footer,body.cv footer{display:none}}
-@media(max-width:720px){header{padding:18px 16px 10px}#scroll{padding:8px 10px 0}#scroll section{margin-bottom:14px}.nav{display:none}}
+@media(max-width:720px){header{padding:18px 16px 10px}#scroll{padding:8px 10px 0}#scroll section{margin-bottom:14px}.nav{display:none}#zoom{left:auto;right:12px;bottom:calc(62px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
 </style>
 </head>
@@ -95,7 +113,7 @@ body.flip footer,body.cv footer{position:fixed;right:28px;bottom:22px;padding:0;
 
 <main id="flip">
   <button class="nav" id="prev" aria-label="previous page">‹</button>
-  <div id="book"><div class="half" id="L"></div><div class="half" id="R"></div></div>
+  <div id="stage"><div id="book"><div class="half" id="L"></div><div class="half" id="R"></div></div></div>
   <img id="single" alt="portfolio page">
   <button class="nav" id="next" aria-label="next page">›</button>
 </main>
@@ -107,6 +125,11 @@ body.flip footer,body.cv footer{position:fixed;right:28px;bottom:22px;padding:0;
 </section>
 
 <div id="count" aria-live="polite"></div>
+<div id="zoom" role="group" aria-label="zoom">
+  <button id="zout" aria-label="zoom out">−</button>
+  <button id="zfit" aria-label="reset zoom">100%</button>
+  <button id="zin" aria-label="zoom in">+</button>
+</div>
 <footer class="sc">
   <a href="mailto:mustafalakadsha@gmail.com">mustafalakadsha@gmail.com</a>
   <a href="https://github.com/mustified" target="_blank" rel="noopener">github</a>
@@ -126,7 +149,7 @@ for (let i = 2; i < N; i += 2) spreads.push([i, i + 1]);
 spreads.push([N, null]);                                // back sits alone on the left
 
 const book = $('#book'), L = $('#L'), R = $('#R'), single = $('#single'), cnt = $('#count'), flip = $('#flip');
-let mode, s = 0, pg = 1, P = 420, busy = false, wasNarrow = narrow();
+let mode, s = 0, pg = 1, P = 420, wasNarrow = narrow();
 
 const img = n => n ? `<img src="${src(n)}" alt="page ${n}" draggable="false">` : '';
 const setHalf = (el, n) => { el.innerHTML = img(n); el.classList.toggle('has', !!n); };
@@ -148,50 +171,275 @@ const setCount = a => cnt.textContent = a.map(pad).join('–') + ' / ' + N;
 })();
 
 /* ---- flip view ---- */
-function shift() {
-  book.style.transform = `translateX(${s === 0 ? -P / 2 : s === spreads.length - 1 ? P / 2 : 0}px)`;
+const stage = $('#stage'), zlab = $('#zfit');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const can = d => s + d >= 0 && s + d < spreads.length;
+function shift(i = s) {
+  book.style.transform = `translateX(${i === 0 ? -P / 2 : i === spreads.length - 1 ? P / 2 : 0}px)`;
 }
+function navs() { $('#prev').hidden = s === 0; $('#next').hidden = s === spreads.length - 1; }
 function render() {
   if (narrow()) { single.onload = single.onerror = () => single.style.opacity = 1; single.src = src(pg); setCount([pg]); return; }
+  if (T) dropTurn();
   const sp = spreads[s];
   setHalf(L, sp[0]); setHalf(R, sp[1]);
   setCount(sp.filter(Boolean)); pg = sp.find(Boolean);
-  $('#prev').hidden = s === 0; $('#next').hidden = s === spreads.length - 1;
-  shift();
+  navs(); shift();
+}
+
+/* ---- page turn ----
+   the page folds along the line halfway between its corner and the cursor:
+   the part past that line lifts, flips over and shows the back of the sheet. */
+let T = null, raf = 0;
+const layer = (cls, html) => { const e = document.createElement('div'); e.className = 'tl ' + cls; e.innerHTML = html; book.appendChild(e); return e; };
+const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+const hyp = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+function newTurn(d, cy) {
+  const fwd = d > 0, a = spreads[s], b = spreads[s + d], half = fwd ? R : L;
+  const cast = layer('cast', '<i></i>');
+  const front = layer('front', '');
+  if (half.firstChild) front.appendChild(half.firstChild); else front.innerHTML = img(fwd ? a[1] : a[0]);
+  front.style.left = (fwd ? P : 0) + 'px';
+  const back = layer('back', img(fwd ? b[0] : b[1]) + '<i></i>');
+  setHalf(half, fwd ? b[1] : b[0]);                     // the page underneath
+  const C = { x: fwd ? 2 * P : 0, y: cy };
+  T = { d, fwd, s0: s, C, end: { x: fwd ? 0 : 2 * P, y: cy }, M: { ...C }, goal: { ...C }, k: .3, mode: 'drag', front, back, cast };
+  draw(); kick();
+  return T;
+}
+function limit(m, t) {                                 // keep the sheet attached at the spine
+  m = { ...m };
+  const fit = (c, r) => { const dx = m.x - c.x, dy = m.y - c.y, d = Math.hypot(dx, dy); if (d > r) { m.x = c.x + dx / d * r; m.y = c.y + dy / d * r; } };
+  fit({ x: P, y: t.C.y }, P); fit({ x: P, y: P - t.C.y }, P * Math.SQRT2);
+  return m;
+}
+function clip(pts, f) {                                // keep the part of a polygon where f >= 0
+  const out = [];
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length], a = f(p), b = f(q);
+    if (a >= 0) out.push(p);
+    if ((a >= 0) !== (b >= 0)) { const k = a / (a - b); out.push([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]); }
+  });
+  return out.length > 2 ? `polygon(${out.map(p => `${p[0].toFixed(2)}px ${p[1].toFixed(2)}px`).join(',')})` : 'polygon(0 0,0 0,0 0)';
+}
+function strip(el, o, v, w, a) {                        // shading band starting at the fold, running along v
+  el.style.width = w + 'px'; el.style.height = 6 * P + 'px'; el.style.opacity = a;
+  el.style.transform = `translate(${o.x}px,${o.y}px) rotate(${Math.atan2(v.y, v.x)}rad) translateY(${-3 * P}px)`;
+}
+function draw() {
+  const t = T, M = limit(t.M, t), C = t.C, dx = M.x - C.x, dy = M.y - C.y, d = Math.hypot(dx, dy);
+  t.at = M;
+  const sq = [[0, 0], [P, 0], [P, P], [0, P]], off = t.fwd ? P : 0, c = t.fwd ? 2 * P : P;
+  if (d < .5) {
+    t.front.style.clipPath = ''; t.back.style.visibility = t.cast.style.visibility = 'hidden';
+    return;
+  }
+  t.back.style.visibility = t.cast.style.visibility = '';
+  const n = { x: dx / d, y: dy / d }, Q = { x: (C.x + M.x) / 2, y: (C.y + M.y) / 2 }, k = Q.x * n.x + Q.y * n.y;
+  const side = (x, y) => x * n.x + y * n.y - k;        // > 0: spine side of the fold, < 0: corner side
+  t.front.style.clipPath = clip(sq, p => side(p[0] + off, p[1]));
+  t.cast.style.clipPath = clip(sq.map(p => [p[0] + off, p[1]]), p => -side(p[0], p[1]));
+  t.back.style.clipPath = clip(sq, p => -side(c - p[0], p[1]));
+  // back of the sheet: mirror the page, then reflect it across the fold
+  const xx = 1 - 2 * n.x * n.x, xy = 2 * n.x * n.y, yy = 1 - 2 * n.y * n.y;
+  t.back.style.transform = `matrix(${-xx},${xy},${-xy},${yy},${c * xx + 2 * k * n.x},${-c * xy + 2 * k * n.y})`;
+  const p = Math.min(1, d / (2 * P)), a = Math.sin(Math.PI * p);
+  strip(t.back.lastChild, { x: c - Q.x, y: Q.y }, { x: n.x, y: -n.y }, Math.max(40, P * .9 * (1 - p * .5)), Math.min(1, a * 1.6));
+  strip(t.cast.firstChild, Q, { x: -n.x, y: -n.y }, P * (.06 + .22 * a), Math.min(1, a * 1.8));
+}
+function frame() {
+  raf = 0; const t = T; if (!t) return;
+  if (t.anim) {
+    const A = t.anim, q = Math.min(1, (performance.now() - A.t0) / A.dur), e = A.ease(q);
+    t.M = { x: A.from.x + (A.to.x - A.from.x) * e, y: A.from.y + (A.to.y - A.from.y) * e + A.lift * Math.sin(Math.PI * e) };
+    draw();
+    if (q >= 1) return finish(A.commit);
+  } else {
+    t.M.x += (t.goal.x - t.M.x) * t.k; t.M.y += (t.goal.y - t.M.y) * t.k;
+    draw();
+    if (t.mode === 'peel' && t.leaving && hyp(t.M, t.C) < .6) return finish(false);
+  }
+  kick();
+}
+const inOut = q => q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
+const outC = q => 1 - Math.pow(1 - q, 3);
+function release(commit, full) {
+  const t = T; if (!t || t.anim) return;
+  if (commit) { s = t.s0 + t.d; const b = spreads[s]; setCount(b.filter(Boolean)); pg = b.find(Boolean); navs(); shift(); }
+  const from = t.at || limit(t.M, t), to = commit ? t.end : t.C, dist = hyp(from, to);
+  t.anim = {
+    from, to, commit, t0: performance.now(),
+    dur: reduce ? 120 : full ? 900 : 220 + 480 * dist / (2 * P),
+    ease: full ? inOut : outC,
+    lift: full ? (t.C.y ? -1 : 1) * .14 * P : 0
+  };
+  kick();
+}
+function finish(commit) {                              // hand the drawn pages back to the two halves
+  const t = T; T = null; cancelAnimationFrame(raf); raf = 0;
+  const half = t.fwd ? R : L, other = t.fwd ? L : R;
+  if (commit) {
+    other.innerHTML = ''; const im = t.back.querySelector('img');
+    if (im) other.appendChild(im); other.classList.toggle('has', !!im);
+  } else {
+    half.innerHTML = ''; const im = t.front.querySelector('img');
+    if (im) half.appendChild(im); half.classList.toggle('has', !!im);
+  }
+  [t.cast, t.front, t.back].forEach(e => e.remove());
+}
+function dropTurn() { const t = T; if (!t) return; if (t.anim && t.anim.commit) finish(true); else { s = t.s0; finish(false); } }
+function turn(d) {                                     // buttons, keys, taps
+  if (z > 1) resetZoom();
+  if (T) {
+    if (T.anim) return;
+    if (T.mode === 'peel' && T.d === d) return release(true, true);
+    finish(false);
+  }
+  if (!can(d)) return;
+  newTurn(d, P); release(true, true);
 }
 function go(d) {
   if (narrow()) {
     const t = pg + d; if (t < 1 || t > N) return;
     pg = t; single.style.opacity = 0; setTimeout(render, 150); return;
   }
-  const t = s + d; if (busy || t < 0 || t >= spreads.length) return;
-  busy = true;
-  const a = spreads[s], b = spreads[t], leaf = document.createElement('div');
-  leaf.className = 'leaf';
-  if (d > 0) {
-    leaf.style.left = P + 'px'; leaf.style.transformOrigin = 'left center';
-    leaf.innerHTML = `<div>${img(a[1])}</div><div>${img(b[0])}</div>`; setHalf(R, b[1]);
-  } else {
-    leaf.style.left = '0'; leaf.style.transformOrigin = 'right center';
-    leaf.innerHTML = `<div>${img(a[0])}</div><div>${img(b[1])}</div>`; setHalf(L, b[0]);
-  }
-  book.appendChild(leaf);
-  s = t; shift(); setCount(b.filter(Boolean)); pg = b.find(Boolean);
-  $('#prev').hidden = s === 0; $('#next').hidden = s === spreads.length - 1;
-  requestAnimationFrame(() => requestAnimationFrame(() => leaf.style.transform = `rotateY(${d > 0 ? -180 : 180}deg)`));
-  setTimeout(() => { render(); leaf.remove(); busy = false; }, 900);
+  turn(d);
 }
 const tap = e => { const r = e.currentTarget.getBoundingClientRect(); go(e.clientX < r.left + r.width / 2 ? -1 : 1); };
-book.onclick = single.onclick = tap;
+single.onclick = tap;
 $('#prev').onclick = () => go(-1); $('#next').onclick = () => go(1);
-document.addEventListener('keydown', e => {
-  if (mode !== 'flip') return;
-  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(1); }
-  if (e.key === 'ArrowLeft') go(-1);
+
+/* ---- zoom ---- */
+const ZMAX = 4;
+let z = 1, tx = 0, ty = 0;
+function applyZoom(anim) {
+  const W = flip.clientWidth, H = flip.clientHeight, mx = (z - 1) * W / 2, my = (z - 1) * H / 2;
+  tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty));
+  stage.classList.toggle('ease', !!anim && !reduce);
+  stage.style.transform = z === 1 ? '' : `translate(${tx}px,${ty}px) scale(${z})`;
+  flip.classList.toggle('zoomed', z > 1);
+  zlab.textContent = Math.round(z * 100) + '%';
+}
+function zoomAt(nz, cx, cy, anim) {
+  nz = Math.max(1, Math.min(ZMAX, nz));
+  if (T && !T.anim) finish(false);
+  const r = flip.getBoundingClientRect(), px = cx - (r.left + r.width / 2), py = cy - (r.top + r.height / 2);
+  tx = px - (px - tx) * nz / z; ty = py - (py - ty) * nz / z; z = nz;
+  if (z < 1.01) { z = 1; tx = ty = 0; }
+  applyZoom(anim);
+}
+const mid = () => { const r = flip.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+function resetZoom(anim = true) { z = 1; tx = ty = 0; applyZoom(anim); }
+$('#zin').onclick = () => zoomAt(z * 1.5, ...mid(), true);
+$('#zout').onclick = () => zoomAt(z / 1.5, ...mid(), true);
+zlab.onclick = () => resetZoom();
+flip.addEventListener('wheel', e => {
+  if (mode !== 'flip' || (T && T.mode !== 'peel')) return;
+  e.preventDefault();
+  const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+  zoomAt(z * Math.exp(-dy * (e.ctrlKey ? .01 : .002)), e.clientX, e.clientY, false);
+}, { passive: false });
+
+/* ---- pointer: drag a page, peel a corner on hover, pan and pinch when zoomed ---- */
+const pts = new Map(); let G = null;
+function bp(e) { const r = book.getBoundingClientRect(), k = r.width / book.offsetWidth; return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }; }
+function pinchInfo() { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
+flip.addEventListener('pointerdown', e => {
+  if (mode !== 'flip' || e.target.closest('.nav') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { flip.setPointerCapture(e.pointerId); } catch (_) {}
+  if (pts.size === 2) {                                 // second finger: pinch zoom
+    if (T && !T.anim) release(false);
+    const p = pinchInfo(), r = flip.getBoundingClientRect();
+    G = { kind: 'pinch', d0: p.d, z0: z, cx: p.x - (r.left + r.width / 2), cy: p.y - (r.top + r.height / 2), tx0: tx, ty0: ty };
+    return;
+  }
+  if (pts.size > 2 || (G && G.kind === 'pinch')) return;
+  const p0 = { x: e.clientX, y: e.clientY, t: performance.now() };
+  if (z > 1) { G = { kind: 'pan', id: e.pointerId, p0, tx0: tx, ty0: ty }; flip.classList.add('grabbing'); return; }
+  G = null;
+  if (T && T.anim) return;
+  const b = bp(e);
+  if (T && T.mode === 'peel') {                        // keep hold of the corner that is already lifting
+    T.mode = 'drag'; T.leaving = false; T.k = .45; T.off = { x: T.M.x - b.x, y: T.M.y - b.y };
+  } else {
+    if (T) finish(false);
+    if (b.x < 0 || b.x > 2 * P || b.y < 0 || b.y > P) return;
+    const d = b.x > P ? 1 : -1;
+    if (!can(d)) return;
+    newTurn(d, b.y < P / 2 ? 0 : P); T.k = .45; T.off = { x: T.C.x - b.x, y: T.C.y - b.y };
+  }
+  G = { kind: 'turn', id: e.pointerId, p0, hist: [{ x: b.x, t: p0.t }] };
 });
-let x0 = 0;
-flip.addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true });
-flip.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 45) go(dx < 0 ? 1 : -1); });
+flip.addEventListener('pointermove', e => {
+  if (mode !== 'flip') return;
+  if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (G && G.kind === 'pinch') {
+    if (pts.size < 2) return;
+    const p = pinchInfo(), r = flip.getBoundingClientRect(), nz = Math.max(1, Math.min(ZMAX, G.z0 * p.d / G.d0));
+    const px = p.x - (r.left + r.width / 2), py = p.y - (r.top + r.height / 2);
+    tx = px - (G.cx - G.tx0) * nz / G.z0; ty = py - (G.cy - G.ty0) * nz / G.z0; z = nz;
+    applyZoom(false); return;
+  }
+  if (G && G.kind === 'pan' && e.pointerId === G.id) {
+    tx = G.tx0 + e.clientX - G.p0.x; ty = G.ty0 + e.clientY - G.p0.y; applyZoom(false); return;
+  }
+  if (G && G.kind === 'turn' && e.pointerId === G.id && T && !T.anim) {
+    const b = bp(e), now = performance.now();
+    T.goal = { x: b.x + T.off.x, y: b.y + T.off.y };
+    G.hist.push({ x: b.x, t: now }); while (G.hist.length > 2 && now - G.hist[0].t > 100) G.hist.shift();
+    kick(); return;
+  }
+  if (!G && e.pointerType === 'mouse' && z === 1) hover(e);
+});
+function hover(e) {
+  if (T && T.mode !== 'peel') return;
+  const b = bp(e), zone = Math.min(.22 * P, 110);
+  let hit = null;
+  for (const d of [1, -1]) if (can(d)) for (const cy of [0, P]) {
+    const cx = d > 0 ? 2 * P : 0;
+    if (Math.hypot(b.x - cx, b.y - cy) < zone && (d > 0 ? b.x > P : b.x < P)) hit = { d, cy };
+  }
+  book.classList.toggle('corner', !!hit);
+  if (!hit) { if (T) { T.goal = { ...T.C }; T.leaving = true; kick(); } return; }
+  if (T && (T.d !== hit.d || T.C.y !== hit.cy)) finish(false);
+  if (!T) { newTurn(hit.d, hit.cy); T.mode = 'peel'; T.k = .2; }
+  const C = T.C, inset = .045 * P;
+  T.leaving = false;
+  T.goal = {
+    x: hit.d > 0 ? Math.min(b.x, C.x) - inset : Math.max(b.x, C.x) + inset,
+    y: hit.cy ? Math.min(b.y, P) - inset : Math.max(b.y, 0) + inset
+  };
+  kick();
+}
+function lift(e) {
+  pts.delete(e.pointerId);
+  const g = G;
+  if (!g) return;
+  if (g.kind === 'pinch') { if (pts.size < 2) { if (z < 1.02) resetZoom(); G = pts.size ? { kind: 'done' } : null; } return; }
+  if (g.kind === 'done') { if (!pts.size) G = null; return; }
+  if (e.pointerId !== g.id) return;
+  G = null; flip.classList.remove('grabbing');
+  if (g.kind !== 'turn' || !T || T.anim) return;
+  const moved = Math.hypot(e.clientX - g.p0.x, e.clientY - g.p0.y), dt = performance.now() - g.p0.t;
+  if (e.type === 'pointercancel') return release(false);
+  if (moved < 6 && dt < 500) return release(true, true);  // a tap turns the page
+  const h = g.hist, a = h[0], b = h[h.length - 1], v = b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0;
+  const dir = T.fwd ? -v : v, M = T.at || T.M, done = T.fwd ? T.C.x - M.x : M.x - T.C.x;
+  release(dir > .4 || (dir > -.15 && done > .6 * P));
+}
+flip.addEventListener('pointerup', lift);
+flip.addEventListener('pointercancel', lift);
+flip.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !G) { book.classList.remove('corner'); if (T && T.mode === 'peel') { T.goal = { ...T.C }; T.leaving = true; kick(); } } });
+document.addEventListener('keydown', e => {
+  if (mode !== 'flip' || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(1); }
+  else if (e.key === 'ArrowLeft') go(-1);
+  else if (e.key === '+' || e.key === '=') zoomAt(z * 1.5, ...mid(), true);
+  else if (e.key === '-' || e.key === '_') zoomAt(z / 1.5, ...mid(), true);
+  else if (e.key === '0' || e.key === 'Escape') resetZoom();
+});
 
 /* ---- scroll view ---- */
 const io = new IntersectionObserver(es => {
@@ -208,6 +456,8 @@ function buildScroll() {
 
 /* ---- mode + layout ---- */
 function setMode(m) {
+  if (T) dropTurn();
+  if (z !== 1) resetZoom(false);
   mode = m; document.body.className = m;
   document.querySelectorAll('.tog button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
   try { history.replaceState(null, '', '?view=' + m); } catch (e) {}
@@ -222,6 +472,8 @@ function setMode(m) {
 function size() {
   P = Math.max(120, Math.min((innerWidth - (mob() ? 16 : 140)) / 2, innerHeight - (mob() ? 190 : 230), 820));
   document.documentElement.style.setProperty('--p', P + 'px');
+  if (T) dropTurn();
+  resetZoom(false);
   const nw = narrow();
   flip.classList.toggle('one', nw);
   if (nw !== wasNarrow) { wasNarrow = nw; buildScroll(); }
