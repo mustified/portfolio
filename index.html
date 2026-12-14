@@ -240,7 +240,7 @@ function draw() {
   strip(t.back.lastChild, { x: c - Q.x, y: Q.y }, { x: n.x, y: -n.y }, P * .55, Math.min(1, a * 1.6));
   t.sh.style.filter = `drop-shadow(0 0 ${(6 + 14 * a).toFixed(1)}px rgba(0,0,0,${(.4 * a).toFixed(3)}))`;
   // the shadow falls only past the sheet's outer edges, never across the fold
-  t.wrap.style.clipPath = clip([[-P, -P], [3 * P, -P], [3 * P, 2 * P], [-P, 2 * P]], p => side(p[0], p[1]));
+  t.wrap.style.clipPath = t.wrap.style.webkitClipPath = clip([[-P, -P], [3 * P, -P], [3 * P, 2 * P], [-P, 2 * P]], p => side(p[0], p[1])); // prefixed for older Safari
   strip(t.cast.firstChild, Q, { x: -n.x, y: -n.y }, P * (.05 + .12 * a), Math.min(1, a * 1.4));
 }
 function frame() {
