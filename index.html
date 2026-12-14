@@ -56,10 +56,11 @@ body.flip #flip{touch-action:none}
 .tl{position:absolute;left:0;top:0;width:var(--p);height:var(--p);pointer-events:none;overflow:hidden}
 .tl.cast{width:calc(var(--p)*2);z-index:2}
 .tl.front{z-index:3}
-.tl.back{z-index:4;transform-origin:0 0}
+.tl.wrap{z-index:4;width:0;height:0;overflow:visible}
+.tl.back{transform-origin:0 0}
 .tl i{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
 .tl.cast i{background:linear-gradient(90deg,rgba(0,0,0,.42),rgba(0,0,0,.12) 45%,rgba(0,0,0,0))}
-.tl.back i{background:linear-gradient(90deg,rgba(0,0,0,.22),rgba(0,0,0,.06) 18%,rgba(255,255,255,.16) 38%,rgba(255,255,255,0) 62%,rgba(0,0,0,.06))}
+.tl.back i{background:linear-gradient(90deg,rgba(0,0,0,.2),rgba(0,0,0,.07) 30%,rgba(0,0,0,0))}
 .nav{position:absolute;z-index:3;top:50%;transform:translateY(-50%);font-size:44px;font-weight:300;line-height:1;padding:18px 12px;color:var(--mut);opacity:.6;transition:opacity .2s,color .2s}
 .nav:hover{opacity:1;color:var(--fg)}
 .nav[hidden]{display:none}
@@ -190,10 +191,11 @@ function newTurn(d, cy) {
   const front = layer('front', '');
   if (half.firstChild) front.appendChild(half.firstChild); else front.innerHTML = img(fwd ? a[1] : a[0]);
   front.style.left = (fwd ? P : 0) + 'px';
-  const back = layer('back', img(fwd ? b[0] : b[1]) + '<i></i>');
+  const wrap = layer('wrap', ''), back = layer('back', img(fwd ? b[0] : b[1]) + '<i></i>');
+  wrap.appendChild(back);                              // the wrapper casts the turning sheet's shadow
   setHalf(half, fwd ? b[1] : b[0]);                     // the page underneath
   const C = { x: fwd ? 2 * P : 0, y: cy };
-  T = { d, fwd, s0: s, C, end: { x: fwd ? 0 : 2 * P, y: cy }, M: { ...C }, goal: { ...C }, k: .3, mode: 'drag', front, back, cast };
+  T = { d, fwd, s0: s, C, end: { x: fwd ? 0 : 2 * P, y: cy }, M: { ...C }, goal: { ...C }, k: .3, mode: 'drag', front, back, cast, wrap };
   draw(); kick();
   return T;
 }
@@ -221,10 +223,10 @@ function draw() {
   t.at = M;
   const sq = [[0, 0], [P, 0], [P, P], [0, P]], off = t.fwd ? P : 0, c = t.fwd ? 2 * P : P;
   if (d < .5) {
-    t.front.style.clipPath = ''; t.back.style.visibility = t.cast.style.visibility = 'hidden';
+    t.front.style.clipPath = ''; t.wrap.style.visibility = t.cast.style.visibility = 'hidden';
     return;
   }
-  t.back.style.visibility = t.cast.style.visibility = '';
+  t.wrap.style.visibility = t.cast.style.visibility = '';
   const n = { x: dx / d, y: dy / d }, Q = { x: (C.x + M.x) / 2, y: (C.y + M.y) / 2 }, k = Q.x * n.x + Q.y * n.y;
   const side = (x, y) => x * n.x + y * n.y - k;        // > 0: spine side of the fold, < 0: corner side
   t.front.style.clipPath = clip(sq, p => side(p[0] + off, p[1]));
@@ -234,7 +236,8 @@ function draw() {
   const xx = 1 - 2 * n.x * n.x, xy = 2 * n.x * n.y, yy = 1 - 2 * n.y * n.y;
   t.back.style.transform = `matrix(${-xx},${xy},${-xy},${yy},${c * xx + 2 * k * n.x},${-c * xy + 2 * k * n.y})`;
   const p = Math.min(1, d / (2 * P)), a = Math.sin(Math.PI * p);
-  strip(t.back.lastChild, { x: c - Q.x, y: Q.y }, { x: n.x, y: -n.y }, Math.max(40, P * .9 * (1 - p * .5)), Math.min(1, a * 1.6));
+  strip(t.back.lastChild, { x: c - Q.x, y: Q.y }, { x: n.x, y: -n.y }, P * .55, Math.min(1, a * 1.6));
+  t.wrap.style.filter = `drop-shadow(0 0 ${(6 + 14 * a).toFixed(1)}px rgba(0,0,0,${(.4 * a).toFixed(3)}))`;
   strip(t.cast.firstChild, Q, { x: -n.x, y: -n.y }, P * (.06 + .22 * a), Math.min(1, a * 1.8));
 }
 function frame() {
@@ -275,7 +278,7 @@ function finish(commit) {                              // hand the drawn pages b
     half.innerHTML = ''; const im = t.front.querySelector('img');
     if (im) half.appendChild(im); half.classList.toggle('has', !!im);
   }
-  [t.cast, t.front, t.back].forEach(e => e.remove());
+  [t.cast, t.front, t.wrap].forEach(e => e.remove());
 }
 function dropTurn() { const t = T; if (!t) return; if (t.anim && t.anim.commit) finish(true); else { s = t.s0; finish(false); } }
 function turn(d) {                                     // buttons, keys, taps
