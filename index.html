@@ -56,11 +56,12 @@ body.flip #flip{touch-action:none}
 .tl{position:absolute;left:0;top:0;width:var(--p);height:var(--p);pointer-events:none;overflow:hidden}
 .tl.cast{width:calc(var(--p)*2);z-index:2}
 .tl.front{z-index:3}
-.tl.wrap{z-index:4;width:0;height:0;overflow:visible}
+.tl.sh{width:0;height:0;overflow:visible}
+.tl.wrap{z-index:4;width:calc(var(--p)*2);overflow:visible}
 .tl.back{transform-origin:0 0}
 .tl i{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
-.tl.cast i{background:linear-gradient(90deg,rgba(0,0,0,.42),rgba(0,0,0,.12) 45%,rgba(0,0,0,0))}
-.tl.back i{background:linear-gradient(90deg,rgba(0,0,0,.2),rgba(0,0,0,.07) 30%,rgba(0,0,0,0))}
+.tl.cast i{background:linear-gradient(90deg,rgba(0,0,0,.16),rgba(0,0,0,.05) 40%,rgba(0,0,0,0))}
+.tl.back i{background:linear-gradient(90deg,rgba(0,0,0,.07),rgba(0,0,0,.02) 35%,rgba(0,0,0,0))}
 .nav{position:absolute;z-index:3;top:50%;transform:translateY(-50%);font-size:44px;font-weight:300;line-height:1;padding:18px 12px;color:var(--mut);opacity:.6;transition:opacity .2s,color .2s}
 .nav:hover{opacity:1;color:var(--fg)}
 .nav[hidden]{display:none}
@@ -191,11 +192,11 @@ function newTurn(d, cy) {
   const front = layer('front', '');
   if (half.firstChild) front.appendChild(half.firstChild); else front.innerHTML = img(fwd ? a[1] : a[0]);
   front.style.left = (fwd ? P : 0) + 'px';
-  const wrap = layer('wrap', ''), back = layer('back', img(fwd ? b[0] : b[1]) + '<i></i>');
-  wrap.appendChild(back);                              // the wrapper casts the turning sheet's shadow
+  const wrap = layer('wrap', ''), sh = layer('sh', ''), back = layer('back', img(fwd ? b[0] : b[1]) + '<i></i>');
+  sh.appendChild(back); wrap.appendChild(sh);          // sh casts the turning sheet's shadow; wrap keeps it off the fold
   setHalf(half, fwd ? b[1] : b[0]);                     // the page underneath
   const C = { x: fwd ? 2 * P : 0, y: cy };
-  T = { d, fwd, s0: s, C, end: { x: fwd ? 0 : 2 * P, y: cy }, M: { ...C }, goal: { ...C }, k: .3, mode: 'drag', front, back, cast, wrap };
+  T = { d, fwd, s0: s, C, end: { x: fwd ? 0 : 2 * P, y: cy }, M: { ...C }, goal: { ...C }, k: .3, mode: 'drag', front, back, cast, wrap, sh };
   draw(); kick();
   return T;
 }
@@ -237,8 +238,10 @@ function draw() {
   t.back.style.transform = `matrix(${-xx},${xy},${-xy},${yy},${c * xx + 2 * k * n.x},${-c * xy + 2 * k * n.y})`;
   const p = Math.min(1, d / (2 * P)), a = Math.sin(Math.PI * p);
   strip(t.back.lastChild, { x: c - Q.x, y: Q.y }, { x: n.x, y: -n.y }, P * .55, Math.min(1, a * 1.6));
-  t.wrap.style.filter = `drop-shadow(0 0 ${(6 + 14 * a).toFixed(1)}px rgba(0,0,0,${(.4 * a).toFixed(3)}))`;
-  strip(t.cast.firstChild, Q, { x: -n.x, y: -n.y }, P * (.06 + .22 * a), Math.min(1, a * 1.8));
+  t.sh.style.filter = `drop-shadow(0 0 ${(6 + 14 * a).toFixed(1)}px rgba(0,0,0,${(.4 * a).toFixed(3)}))`;
+  // the shadow falls only past the sheet's outer edges, never across the fold
+  t.wrap.style.clipPath = clip([[-P, -P], [3 * P, -P], [3 * P, 2 * P], [-P, 2 * P]], p => side(p[0], p[1]));
+  strip(t.cast.firstChild, Q, { x: -n.x, y: -n.y }, P * (.05 + .12 * a), Math.min(1, a * 1.4));
 }
 function frame() {
   raf = 0; const t = T; if (!t) return;
