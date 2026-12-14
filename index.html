@@ -82,17 +82,11 @@ body.flip #flip{touch-action:none}
 
 /* counter + footer */
 #count{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10;padding:6px 16px;border:1px solid var(--line);border-radius:99px;background:rgba(15,17,21,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:13px;letter-spacing:.12em;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
-#zoom{position:fixed;left:28px;bottom:22px;z-index:10;display:flex;align-items:center;border:1px solid var(--line);border-radius:99px;background:rgba(15,17,21,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:13px;letter-spacing:.12em;color:var(--mut)}
-#zoom button{padding:6px 12px;transition:color .2s}
-#zoom button:hover{color:var(--fg)}
-#zoom #zfit{min-width:62px;padding:6px 4px;font-variant-numeric:tabular-nums}
-#zoom #zout,#zoom #zin{font-size:16px;line-height:1.2}
-body:not(.flip) #zoom{display:none}
 footer{display:flex;gap:26px;justify-content:center;padding:34px 20px 96px;color:var(--mut);font-size:15px}
 footer a:hover{color:var(--fg)}
 body.flip footer,body.cv footer{position:fixed;right:28px;bottom:22px;padding:0;z-index:10}
 @media(max-width:900px){body.flip footer,body.cv footer{display:none}}
-@media(max-width:720px){header{padding:18px 16px 10px}#scroll{padding:8px 10px 0}#scroll section{margin-bottom:14px}.nav{display:none}#zoom{left:auto;right:12px;bottom:calc(62px + env(safe-area-inset-bottom))}}
+@media(max-width:720px){header{padding:18px 16px 10px}#scroll{padding:8px 10px 0}#scroll section{margin-bottom:14px}.nav{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
 </style>
 </head>
@@ -125,11 +119,6 @@ body.flip footer,body.cv footer{position:fixed;right:28px;bottom:22px;padding:0;
 </section>
 
 <div id="count" aria-live="polite"></div>
-<div id="zoom" role="group" aria-label="zoom">
-  <button id="zout" aria-label="zoom out">−</button>
-  <button id="zfit" aria-label="reset zoom">100%</button>
-  <button id="zin" aria-label="zoom in">+</button>
-</div>
 <footer class="sc">
   <a href="mailto:mustafalakadsha@gmail.com">mustafalakadsha@gmail.com</a>
   <a href="https://github.com/mustified" target="_blank" rel="noopener">github</a>
@@ -171,7 +160,7 @@ const setCount = a => cnt.textContent = a.map(pad).join('–') + ' / ' + N;
 })();
 
 /* ---- flip view ---- */
-const stage = $('#stage'), zlab = $('#zfit');
+const stage = $('#stage');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const can = d => s + d >= 0 && s + d < spreads.length;
 function shift(i = s) {
@@ -314,12 +303,11 @@ $('#prev').onclick = () => go(-1); $('#next').onclick = () => go(1);
 const ZMAX = 4;
 let z = 1, tx = 0, ty = 0;
 function applyZoom(anim) {
-  const W = flip.clientWidth, H = flip.clientHeight, mx = (z - 1) * W / 2, my = (z - 1) * H / 2;
+  const W = flip.clientWidth || 0, H = flip.clientHeight || 0, mx = (z - 1) * W / 2, my = (z - 1) * H / 2;
   tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty));
   stage.classList.toggle('ease', !!anim && !reduce);
   stage.style.transform = z === 1 ? '' : `translate(${tx}px,${ty}px) scale(${z})`;
   flip.classList.toggle('zoomed', z > 1);
-  zlab.textContent = Math.round(z * 100) + '%';
 }
 function zoomAt(nz, cx, cy, anim) {
   nz = Math.max(1, Math.min(ZMAX, nz));
@@ -329,19 +317,19 @@ function zoomAt(nz, cx, cy, anim) {
   if (z < 1.01) { z = 1; tx = ty = 0; }
   applyZoom(anim);
 }
-const mid = () => { const r = flip.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 function resetZoom(anim = true) { z = 1; tx = ty = 0; applyZoom(anim); }
-$('#zin').onclick = () => zoomAt(z * 1.5, ...mid(), true);
-$('#zout').onclick = () => zoomAt(z / 1.5, ...mid(), true);
-zlab.onclick = () => resetZoom();
-flip.addEventListener('wheel', e => {
-  if (mode !== 'flip' || (T && T.mode !== 'peel')) return;
-  e.preventDefault();
-  const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
-  zoomAt(z * Math.exp(-dy * (e.ctrlKey ? .01 : .002)), e.clientX, e.clientY, false);
-}, { passive: false });
+function toggleZoom(x, y) { if (z > 1) resetZoom(); else zoomAt(2.5, x, y, true); }
 
-/* ---- pointer: drag a page, peel a corner on hover, pan and pinch when zoomed ---- */
+/* ---- pointer: drag a page, peel a corner on hover; double-tap to zoom, then drag to pan or pinch ---- */
+let tapAt = null;
+function onTap(x, y, d) {                              // a single tap turns the page, a double tap zooms
+  const now = performance.now();
+  if (tapAt && now - tapAt.t < 320 && Math.hypot(x - tapAt.x, y - tapAt.y) < 40) {
+    clearTimeout(tapAt.timer); tapAt = null; toggleZoom(x, y); return;
+  }
+  if (tapAt) clearTimeout(tapAt.timer);
+  tapAt = { x, y, t: now, timer: setTimeout(() => { tapAt = null; if (d && z === 1) turn(d); }, 300) };
+}
 const pts = new Map(); let G = null;
 function bp(e) { const r = book.getBoundingClientRect(), k = r.width / book.offsetWidth; return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }; }
 function pinchInfo() { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
@@ -361,7 +349,8 @@ flip.addEventListener('pointerdown', e => {
   G = null;
   if (T && T.anim) return;
   const b = bp(e);
-  if (T && T.mode === 'peel') {                        // keep hold of the corner that is already lifting
+  const peeled = !!(T && T.mode === 'peel');
+  if (peeled) {                                        // keep hold of the corner that is already lifting
     T.mode = 'drag'; T.leaving = false; T.k = .45; T.off = { x: T.M.x - b.x, y: T.M.y - b.y };
   } else {
     if (T) finish(false);
@@ -370,7 +359,7 @@ flip.addEventListener('pointerdown', e => {
     if (!can(d)) return;
     newTurn(d, b.y < P / 2 ? 0 : P); T.k = .45; T.off = { x: T.C.x - b.x, y: T.C.y - b.y };
   }
-  G = { kind: 'turn', id: e.pointerId, p0, hist: [{ x: b.x, t: p0.t }] };
+  G = { kind: 'turn', id: e.pointerId, p0, peeled, hist: [{ x: b.x, t: p0.t }] };
 });
 flip.addEventListener('pointermove', e => {
   if (mode !== 'flip') return;
@@ -421,10 +410,14 @@ function lift(e) {
   if (g.kind === 'done') { if (!pts.size) G = null; return; }
   if (e.pointerId !== g.id) return;
   G = null; flip.classList.remove('grabbing');
+  const moved = Math.hypot(e.clientX - g.p0.x, e.clientY - g.p0.y), dt = performance.now() - g.p0.t, isTap = e.type !== 'pointercancel' && moved < 8 && dt < 400;
+  if (g.kind === 'pan') { if (isTap) onTap(e.clientX, e.clientY, 0); return; }
   if (g.kind !== 'turn' || !T || T.anim) return;
-  const moved = Math.hypot(e.clientX - g.p0.x, e.clientY - g.p0.y), dt = performance.now() - g.p0.t;
   if (e.type === 'pointercancel') return release(false);
-  if (moved < 6 && dt < 500) return release(true, true);  // a tap turns the page
+  if (isTap) {
+    if (g.peeled) return release(true, true);          // clicking a lifted corner turns it straight away
+    const d = T.d; finish(false); return onTap(e.clientX, e.clientY, d);
+  }
   const h = g.hist, a = h[0], b = h[h.length - 1], v = b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0;
   const dir = T.fwd ? -v : v, M = T.at || T.M, done = T.fwd ? T.C.x - M.x : M.x - T.C.x;
   release(dir > .4 || (dir > -.15 && done > .6 * P));
@@ -436,9 +429,7 @@ document.addEventListener('keydown', e => {
   if (mode !== 'flip' || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(1); }
   else if (e.key === 'ArrowLeft') go(-1);
-  else if (e.key === '+' || e.key === '=') zoomAt(z * 1.5, ...mid(), true);
-  else if (e.key === '-' || e.key === '_') zoomAt(z / 1.5, ...mid(), true);
-  else if (e.key === '0' || e.key === 'Escape') resetZoom();
+  else if (e.key === 'Escape' && z > 1) resetZoom();
 });
 
 /* ---- scroll view ---- */
