@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mustafa Lakkadsha | Selected Works 2023–26</title>
-<meta name="description" content="Architecture portfolio of Mustafa Lakkadsha, B.Arch, School of Planning and Architecture, New Delhi. Selected works 2023–26.">
+<title>mustafa lakkadsha | selected works 2023–26</title>
+<meta name="description" content="architecture portfolio of mustafa lakkadsha, school of planning and architecture, new delhi. selected works 2023–26.">
 <meta name="theme-color" content="#0f1115">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
 :root{--bg:#0f1115;--fg:#e6e8ec;--mut:#8b919c;--line:#252932;--g:linear-gradient(90deg,#e23d9b,#3cb9ee);--p:420px}
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:var(--bg)}
-body{background:var(--bg);color:var(--fg);font:300 14px/1.5 Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100dvh}
+body{background:var(--bg);color:var(--fg);font:300 14px/1.5 Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100dvh;text-transform:lowercase}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 :focus-visible{outline:1px solid #3cb9ee;outline-offset:3px}
@@ -42,19 +42,15 @@ body.scroll #flip{display:none}
 #book{position:relative;width:calc(var(--p)*2);height:var(--p);perspective:2600px;transition:transform .8s cubic-bezier(.45,.05,.25,1);cursor:pointer}
 .half{position:absolute;top:0;width:var(--p);height:var(--p)}
 #L{left:0}#R{left:var(--p)}
-.half.has{box-shadow:0 14px 44px rgba(0,0,0,.55)}
-.half::after{content:"";position:absolute;inset:0;pointer-events:none}
-#R::after{background:linear-gradient(90deg,rgba(0,0,0,.2),transparent 7%)}
-#L::after{background:linear-gradient(270deg,rgba(0,0,0,.2),transparent 7%)}
 .half img,.leaf img{width:100%;height:100%;display:block;object-fit:cover;background:#fff;-webkit-user-drag:none}
-.leaf{position:absolute;top:0;width:var(--p);height:var(--p);transform-style:preserve-3d;transition:transform .85s cubic-bezier(.45,.05,.25,1);z-index:5;box-shadow:0 14px 44px rgba(0,0,0,.4)}
+.leaf{position:absolute;top:0;width:var(--p);height:var(--p);transform-style:preserve-3d;transition:transform .85s cubic-bezier(.45,.05,.25,1);z-index:5}
 .leaf>div{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .leaf>div:last-child{transform:rotateY(180deg)}
 .nav{position:absolute;top:50%;transform:translateY(-50%);font-size:44px;font-weight:300;line-height:1;padding:18px 12px;color:var(--mut);opacity:.6;transition:opacity .2s,color .2s}
 .nav:hover{opacity:1;color:var(--fg)}
 .nav[hidden]{display:none}
 #prev{left:10px}#next{right:10px}
-#single{display:none;height:min(calc(100vw - 24px),calc(100dvh - 210px));aspect-ratio:1;object-fit:cover;background:#fff;transition:opacity .15s;cursor:pointer;box-shadow:0 14px 44px rgba(0,0,0,.55)}
+#single{display:none;height:min(calc(100vw - 24px),calc(100dvh - 210px));aspect-ratio:1;object-fit:cover;background:#fff;transition:opacity .15s;cursor:pointer}
 #flip.one #book,#flip.one .nav{display:none}
 #flip.one #single{display:block}
 
@@ -62,9 +58,8 @@ body.scroll #flip{display:none}
 #scroll{padding:12px 20px 0}
 #scroll section{display:flex;max-width:1240px;margin:0 auto 28px}
 #scroll section.one{max-width:620px}
-#scroll img{width:100%;aspect-ratio:1;display:block;object-fit:cover;background:#fff;box-shadow:0 10px 36px rgba(0,0,0,.4)}
-#scroll section:not(.one) img{width:50%;box-shadow:none}
-#scroll section:not(.one){box-shadow:0 10px 36px rgba(0,0,0,.4)}
+#scroll img{width:100%;aspect-ratio:1;display:block;object-fit:cover;background:#fff}
+#scroll section:not(.one) img{width:50%}
 body.scroll #scroll section.pg{max-width:760px;margin-bottom:16px}
 
 /* counter + footer */
@@ -85,17 +80,17 @@ body.flip footer{position:fixed;right:28px;bottom:22px;padding:0;z-index:10}
     <h1>mustafa lakkadsha</h1>
     <p class="sc">selected works 2023–26</p>
   </div>
-  <nav class="tog" aria-label="View">
+  <nav class="tog" aria-label="view">
     <button data-m="flip" aria-pressed="true">flip</button>
     <button data-m="scroll" aria-pressed="false">scroll</button>
   </nav>
 </header>
 
 <main id="flip">
-  <button class="nav" id="prev" aria-label="Previous page">‹</button>
+  <button class="nav" id="prev" aria-label="previous page">‹</button>
   <div id="book"><div class="half" id="L"></div><div class="half" id="R"></div></div>
-  <img id="single" alt="Portfolio page">
-  <button class="nav" id="next" aria-label="Next page">›</button>
+  <img id="single" alt="portfolio page">
+  <button class="nav" id="next" aria-label="next page">›</button>
 </main>
 <div id="scroll"></div>
 
@@ -120,7 +115,7 @@ spreads.push([N, null]);                                // back sits alone on th
 const book = $('#book'), L = $('#L'), R = $('#R'), single = $('#single'), cnt = $('#count'), flip = $('#flip');
 let mode, s = 0, pg = 1, P = 420, busy = false, wasNarrow = narrow();
 
-const img = n => n ? `<img src="${src(n)}" alt="Page ${n}" draggable="false">` : '';
+const img = n => n ? `<img src="${src(n)}" alt="page ${n}" draggable="false">` : '';
 const setHalf = (el, n) => { el.innerHTML = img(n); el.classList.toggle('has', !!n); };
 const setCount = a => cnt.textContent = a.map(pad).join('–') + ' / ' + N;
 
@@ -195,7 +190,7 @@ function buildScroll() {
   const units = nw ? Array.from({ length: N }, (_, i) => [i + 1]) : spreads.map(x => x.filter(Boolean));
   sc.innerHTML = units.map(u =>
     `<section class="${nw ? 'pg' : u.length === 1 ? 'one' : ''}" data-p=" ${u.join(' ')} ">` +
-    u.map(n => `<img src="${src(n)}" alt="Page ${n}" loading="lazy">`).join('') + `</section>`).join('');
+    u.map(n => `<img src="${src(n)}" alt="page ${n}" loading="lazy">`).join('') + `</section>`).join('');
   io.disconnect(); sc.querySelectorAll('section').forEach(e => io.observe(e));
 }
 
